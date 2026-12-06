@@ -1,6 +1,9 @@
 import json
 import re
 import pathlib
+import ssl
+import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime
 
@@ -10,18 +13,43 @@ BLOG_URL = f"{BASE}/api/content?type=blog"
 TIL_URL = f"{BASE}/api/content?type=til"
 
 
-def fetch_json(url):
+def feed_tls_context():
+    context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_3
+    context.set_alpn_protocols(["http/1.1"])
+    # Python 3.15+ and an OpenSSL build with this hybrid group are required.
+    # https://docs.python.org/3.15/library/ssl.html#ssl.SSLContext.set_groups
+    if not hasattr(context, "set_groups"):
+        raise RuntimeError("Feed HTTPS requires Python 3.15+ with SSLContext.set_groups")
     try:
-        req = urllib.request.Request(url)
-        with urllib.request.urlopen(req) as resp:
-            data = json.loads(resp.read().decode())
-        # essays endpoint wraps in {"essays": [...]}
-        if isinstance(data, dict) and "essays" in data:
-            return data["essays"]
-        return data
-    except Exception as e:
-        print(f"Warning: failed to fetch {url}: {e}")
-        return []
+        context.set_groups("X25519MLKEM768")
+    except (ssl.SSLError, ValueError, NotImplementedError) as exc:
+        raise RuntimeError("Feed HTTPS requires OpenSSL support for X25519MLKEM768") from exc
+    return context
+
+
+class HTTPSOnlyRedirectHandler(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if urllib.parse.urlsplit(newurl).scheme.lower() != "https":
+            raise urllib.error.URLError("Feed redirects must retain HTTPS")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def fetch_json(url):
+    if urllib.parse.urlsplit(url).scheme.lower() != "https":
+        raise ValueError("Feed URLs must use HTTPS")
+    opener = urllib.request.build_opener(
+        urllib.request.HTTPSHandler(context=feed_tls_context()),
+        HTTPSOnlyRedirectHandler(),
+    )
+    req = urllib.request.Request(url)
+    # Propagate fetch failures so main never replaces feed sections with empty data.
+    with opener.open(req) as resp:
+        data = json.loads(resp.read().decode())
+    # essays endpoint wraps in {"essays": [...]}
+    if isinstance(data, dict) and "essays" in data:
+        return data["essays"]
+    return data
 
 
 def fmt_entry(title, url, date_str):
