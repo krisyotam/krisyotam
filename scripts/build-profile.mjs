@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
@@ -121,13 +120,6 @@ async function loadContributionCalendar() {
 }
 
 const [data, calendar] = await Promise.all([loadGithubData(), loadContributionCalendar()]);
-const generatorSource = await readFile(GENERATOR_FILE, 'utf8');
-const assetVersion = createHash('sha256')
-  .update(JSON.stringify(config))
-  .update(JSON.stringify(data))
-  .update(generatorSource)
-  .digest('hex')
-  .slice(0, 10);
 
 function style() {
   return `<style>
@@ -448,15 +440,10 @@ function contributionsSvg() {
     `${panelHead(W, 'contributions', contributionTotal)}${weekdays}${cells}<text x="${legendX - 8}" y="${legendY + size - 1}" class="code-sm t3" text-anchor="end">Less</text>${legend}<text x="${legendX + 5 * step + 5}" y="${legendY + size - 1}" class="code-sm t3">More</text>`);
 }
 
-function themePicture(name, width, alt, version = assetVersion) {
-  return `<picture><source media="(prefers-color-scheme: dark)" srcset="./profile/generated/${name}-dark.svg?v=${version}"><source media="(prefers-color-scheme: light)" srcset="./profile/generated/${name}-light.svg?v=${version}"><img src="./profile/generated/${name}-dark.svg?v=${version}" width="${width}" alt="${alt}"></picture>`;
-}
-
 function readme() {
-  const calendarVersion = createHash('sha256').update(assetVersion).update(JSON.stringify(calendar)).digest('hex').slice(0, 10);
-  return `<a href="https://github.com/${github.username}#js-contribution-activity-description">${themePicture('contributions', '100%', `GitHub contribution heatmap. ${contributionTotal}.`, calendarVersion)}</a>
+  return `I write [public notes](https://notes.krisyotam.com), [essays](https://krisyotam.com), and [release oss](https://krisyotam.com/git)
 
-I write [public notes](https://notes.krisyotam.com), [essays](https://krisyotam.com), and [release oss](https://krisyotam.com/git)
+[![GitHub Streak](https://streak-stats.demolab.com?user=${github.username}&card_width=1200&card_height=472)](https://git.io/streak-stats)
 `;
 }
 

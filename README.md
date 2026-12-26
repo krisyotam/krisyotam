@@ -1,3 +1,3 @@
-<a href="https://github.com/krisyotam#js-contribution-activity-description"><picture><source media="(prefers-color-scheme: dark)" srcset="./profile/generated/contributions-dark.svg?v=f38e8dc890"><source media="(prefers-color-scheme: light)" srcset="./profile/generated/contributions-light.svg?v=f38e8dc890"><img src="./profile/generated/contributions-dark.svg?v=f38e8dc890" width="100%" alt="GitHub contribution heatmap. 3,619 contributions in the last year."></picture></a>
-
 I write [public notes](https://notes.krisyotam.com), [essays](https://krisyotam.com), and [release oss](https://krisyotam.com/git)
+
+[![GitHub Streak](https://streak-stats.demolab.com?user=krisyotam&card_width=1200&card_height=472)](https://git.io/streak-stats)
